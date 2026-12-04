@@ -81,7 +81,9 @@ public static class SecurityConfigurationExtensions
             .AddPolicy(Policies.AdminPolicy, policy =>
                 policy.RequireRole(Roles.Administrator))
             .AddPolicy(Policies.PatientPolicy, policy =>
-                policy.RequireRole(Roles.Patient));
+                policy.RequireRole(Roles.Patient))
+            .AddPolicy(Policies.DoctorPolicy, policy =>
+                policy.RequireRole(Roles.Doctor));
         return services;
     }
 

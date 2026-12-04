@@ -8,5 +8,11 @@
     "id": "44788885-062B-4F29-9471-BFEA3E2E1984",
     "name": "PACIENTE",
     "normalizedName": "PACIENTE"
+  },
+  {
+    "id": "8F1D7E9A-3B4C-4A5D-8E6F-9G0H1I2J3K4L",
+    "name": "MEDICO",
+    "normalizedName": "MEDICO"
   }
+
 ]

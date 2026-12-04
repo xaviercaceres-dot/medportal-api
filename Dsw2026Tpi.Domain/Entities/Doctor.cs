@@ -7,6 +7,7 @@ public class Doctor: EntityBase
     public bool IsActive { get; private set; }
     public Guid? SpecialityId { get; private set; }
     public Speciality? Speciality { get; private set; }
+    public string? UserId { get; private set; }
 
     private readonly List<AvailabilityRule> _availabilityRules = new();
     public IReadOnlyCollection<AvailabilityRule> AvailabilityRules => _availabilityRules.AsReadOnly();
@@ -20,11 +21,12 @@ public class Doctor: EntityBase
     #endregion
 
    
-    public Doctor(string name, string licenseNumber, Speciality speciality, Guid? id = null) : base(id)
+    public Doctor(string name, string licenseNumber, Speciality speciality, string? userId = null, Guid? id = null) : base(id)
     {
         Name = name;
         LicenseNumber = licenseNumber;
         Speciality = speciality;
+        UserId = userId;
         IsActive = true;
     }
 

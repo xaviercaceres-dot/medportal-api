@@ -1,4 +1,5 @@
-﻿using Dsw2026Tpi.Domain.Entities;
+﻿using Dsw2026Tpi.Data.Identity;
+using Dsw2026Tpi.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -46,5 +47,12 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasForeignKey(d => d.SpecialityId)
             .HasConstraintName("FK_DOCTORS_SPECIALTY")
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(d => d.UserId)
+            .HasColumnName("user_id")
+            .IsRequired(false);
+
+        builder.HasIndex(d => d.UserId)
+            .IsUnique();
     }
 }

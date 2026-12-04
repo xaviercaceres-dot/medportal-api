@@ -15,7 +15,7 @@ public static class SeedConfigurationExtensions
 
         // Roles del enunciado (ADMINISTRADOR / PACIENTE). En bases creadas con los nombres anteriores
         // ("Administrador" / "Paciente", mismo nombre normalizado) se actualiza el nombre visible.
-        foreach (var roleName in new[] { Roles.Administrator, Roles.Patient })
+        foreach (var roleName in new[] { Roles.Administrator, Roles.Patient, Roles.Doctor })
         {
             var role = await roleManager.FindByNameAsync(roleName);
             if (role is null)

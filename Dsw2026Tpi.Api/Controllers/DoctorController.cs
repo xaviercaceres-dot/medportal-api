@@ -49,7 +49,7 @@ public class DoctorController : AppController
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
   
-   public async Task<IActionResult> Create([FromBody] DoctorModel.Request request)
+   public async Task<IActionResult> Create([FromBody] DoctorModel.CreateRequest request)
     {
         var doctor = await _service.CreateAsync(request);
         return StatusCode(StatusCodes.Status201Created, doctor);
@@ -62,7 +62,7 @@ public class DoctorController : AppController
     [ProducesResponseType(StatusCodes.Status401Unauthorized)] 
     [ProducesResponseType(StatusCodes.Status403Forbidden)] 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] DoctorModel.Request request)
+    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] DoctorModel.UpdateRequest request)
 
     {
         var doctor = await _service.UpdateAsync(id, request);

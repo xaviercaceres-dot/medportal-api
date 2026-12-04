@@ -6,6 +6,7 @@ using Dsw2026Tpi.CrossCutting.Identity;
 using Dsw2026Tpi.CrossCutting.Resources;
 using Dsw2026Tpi.Data.Identity;
 using Dsw2026Tpi.Domain.Entities;
+using Dsw2026Tpi.Domain.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
@@ -19,13 +20,15 @@ public class AuthenticationService : IAuthenticationService
     private readonly JwtService _jwtService;
     private readonly ILogger<AuthenticationService> _logger;
     private readonly IPatientService _patientService;
+    private readonly IPersistence _persistence;
 
     public AuthenticationService(UserManager<ApplicationUser> userManager,
         ISignInService signInManager,
         RoleManager<IdentityRole> roleManager,
         JwtService jwtService,
         ILogger<AuthenticationService> logger,
-        IPatientService patientService)
+        IPatientService patientService,
+        IPersistence persistence)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -33,6 +36,7 @@ public class AuthenticationService : IAuthenticationService
         _jwtService = jwtService;
         _logger = logger;
         _patientService = patientService;
+        _persistence = persistence;
     }
 
     public async Task<LoginAdminModel.Response> LoginAdmin(LoginAdminModel.Request request)
@@ -164,6 +168,51 @@ public class AuthenticationService : IAuthenticationService
         );
     }
 
+    public async Task<LoginDoctorModel.Response> LoginDoctor(LoginDoctorModel.Request request)
+    {
+        var ex = new ValidationException();
+
+        if (!request.Email.IsEmailValid())
+            ex.WithDetail("email", "El email es obligatorio y debe tener un formato válido.");
+        if (string.IsNullOrWhiteSpace(request.LicenseNumber))
+            ex.WithDetail("licenseNumber", "La matrícula es obligatoria.");
+        if (ex.Error.Details.Count > 0) throw ex;
+
+        var user = await _userManager.FindByEmailAsync(request.Email) ?? throw new AuthenticationException();
+        var roles = (await _userManager.GetRolesAsync(user));
+
+        if (!roles.Contains(Roles.Doctor))
+        {
+            _logger.LogWarning("Intento de acceso denegado. Usuario sin rol Doctor intentó loguearse en portal médico: {Email}", request.Email);
+            throw new AuthenticationException();
+        }
+
+        var doctor = await _persistence.GetFiltered<Doctor>(d => d.UserId == user.Id && d.IsActive);
+
+        if (doctor is null || !doctor.Any())
+        {
+            _logger.LogWarning("Login de doctor rechazado: no existe un médico activo asociado al email {Email}", request.Email);
+            throw new AuthenticationException();
+        }
+
+        var activeDoctor = doctor.First();
+        if (!activeDoctor.LicenseNumber.Equals(request.LicenseNumber, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogWarning("Login de doctor rechazado: la matrícula {LicenseNumber} no corresponde al email {Email}", request.LicenseNumber, request.Email);
+            throw new AuthenticationException()
+                .WithDetail("Credentials", "Las credenciales proporcionadas no son válidas.");
+        }
+
+        var role = Roles.Doctor;
+        var token = _jwtService.GenerateToken(user, role, doctorId: activeDoctor.Id);
+        _logger.LogInformation("Inicio de sesión de doctor {DoctorId}", activeDoctor.Id);
+        
+        return new LoginDoctorModel.Response(
+            token,
+            role
+        );
+    }
+
     public async Task<RegisterModel.Response> Register(RegisterModel.Request request)
     {
         var ex = new ValidationException();
@@ -212,6 +261,49 @@ public class AuthenticationService : IAuthenticationService
         var user = await _userManager.FindByIdAsync(userId) ?? throw new AuthenticationException();
         await _userManager.UpdateSecurityStampAsync(user);
         _logger.LogInformation("Cierre de sesión del usuario {UserId}: tokens revocados", user.Id);
+    }
+
+    public async Task<DoctorUserModel.Response> CreateDoctorUser(DoctorUserModel.Request request)
+    {
+        var existingUser = await _userManager.FindByEmailAsync(request.Email);
+        if (existingUser != null)
+            throw new ConflictException(nameof(ErrorCodes.REGISTER_USER_CONFLICT), "El correo electrónico ya se encuentra registrado.");
+
+        var user = new ApplicationUser
+        {
+            UserName = request.Email,
+            Email = request.Email,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var result = await _userManager.CreateAsync(user, GenerateRandomPassword());
+        if (!result.Succeeded)
+            throw new ValidationException("Los datos proporcionados no cumplen con las políticas de seguridad.", nameof(ErrorCodes.REGISTER_USER_INVALID))
+                .WithDetail(result.Errors.Select(e => (e.Code, e.Description)));
+
+        try
+        {
+            var roleResult = await _userManager.AddToRoleAsync(user, Roles.Doctor);
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                throw new ConflictException(nameof(ErrorCodes.REGISTER_USER_CONFLICT), "Ocurrió un problema al asignar el rol al médico.");
+            }
+        }
+        catch
+        {
+            await _userManager.DeleteAsync(user);
+            throw;
+        }
+
+        return new DoctorUserModel.Response(user.Id);
+    }
+
+    public async Task DeleteUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId) ?? throw new AuthenticationException();
+        await _userManager.DeleteAsync(user);
     }
 
     // Contraseña interna (el paciente se autentica con email y DNI). Siempre cumple la política de Identity:

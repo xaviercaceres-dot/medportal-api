@@ -21,7 +21,7 @@ public class JwtService
         _config = config;
     }
 
-    public string GenerateToken(ApplicationUser user, string role, long? dni = null)
+    public string GenerateToken(ApplicationUser user, string role, long? dni = null, Guid? doctorId = null)
     {
         if (_config == null) throw new ArgumentNullException();
         var jwtConfig = _config.GetSection("Jwt");
@@ -43,6 +43,11 @@ public class JwtService
         if (dni.HasValue)
         {
             claims.Add(new Claim("dni", dni.Value.ToString()));
+        }
+
+        if (doctorId.HasValue)
+        {
+            claims.Add(new Claim("doctorId", doctorId.Value.ToString()));
         }
 
         var token = new JwtSecurityToken(
