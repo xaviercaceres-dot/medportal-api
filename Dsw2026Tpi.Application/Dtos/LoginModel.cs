@@ -11,3 +11,9 @@ public record LoginPatientModel
     public record Request(string Email, long Dni);
     public record Response(string? Token, string? Role);
 }
+
+public record LoginDoctorModel
+{
+    public record Request(string Email, string LicenseNumber);
+    public record Response(string? Token, string? Role);
+}

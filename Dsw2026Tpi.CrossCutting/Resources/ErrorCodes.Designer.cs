@@ -88,6 +88,15 @@ namespace Dsw2026Tpi.CrossCutting.Resources {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a El correo electrónico del médico es obligatorio y debe tener un formato válido.
+        /// </summary>
+        public static string DOCTOR_EMAIL_INVALID {
+            get {
+                return ResourceManager.GetString("DOCTOR_EMAIL_INVALID", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a El número de licencia del médico no puede exceder los 50 caracteres.
         /// </summary>
         public static string DOCTOR_LICENSE_NUMBER_LENGTH_INVALID {

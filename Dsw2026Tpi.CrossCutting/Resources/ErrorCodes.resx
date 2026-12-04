@@ -126,6 +126,9 @@
   <data name="CONCURRENCY_CONFLICT" xml:space="preserve">
     <value>El recurso fue modificado por otra operación. Intente nuevamente</value>
   </data>
+  <data name="DOCTOR_EMAIL_INVALID" xml:space="preserve">
+    <value>El correo electrónico del médico es obligatorio y debe tener un formato válido</value>
+  </data>
   <data name="DOCTOR_LICENSE_NUMBER_LENGTH_INVALID" xml:space="preserve">
     <value>El número de licencia del médico no puede exceder los 50 caracteres</value>
   </data>

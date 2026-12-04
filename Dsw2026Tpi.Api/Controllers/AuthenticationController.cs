@@ -50,6 +50,17 @@ public class AuthenticationController : AppController
         return Ok(result);
     }
 
+    [HttpPost("doctor/login")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(LoginDoctorModel.Response), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> LoginDoctor([FromBody] LoginDoctorModel.Request request)
+    {
+        var response = await _authenticationService.LoginDoctor(request);
+        return Ok(response);
+    }
+
     [HttpPost("logout")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
