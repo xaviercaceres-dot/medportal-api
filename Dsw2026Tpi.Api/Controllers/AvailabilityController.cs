@@ -4,18 +4,17 @@ using Dsw2026Tpi.CrossCutting.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Dsw2026Tpi.Api.Controllers
+namespace Dsw2026Tpi.Api.Controllers;
+[Route("api/availabilities")]
+[Authorize]
+public class AvailabilityController : AppController
 {
-    [Route("api/availabilities")]
-    [Authorize]
-    public class AvailabilityController : AppController
-    {
-        private readonly IAvailabilityService _service;
+   private readonly IAvailabilityService _service;
 
-        public AvailabilityController(IAvailabilityService service)
-        {
+       public AvailabilityController(IAvailabilityService service)
+       {
             _service = service;
-        }
+       }
 
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -27,7 +26,7 @@ namespace Dsw2026Tpi.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Policy = Policies.AdminPolicy)]
+        [Authorize(Policy = Policies.AdminOrDoctorPolicy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -39,7 +38,7 @@ namespace Dsw2026Tpi.Api.Controllers
         }
 
         [HttpPut]
-        [Authorize(Policy = Policies.AdminPolicy)]
+        [Authorize(Policy = Policies.AdminOrDoctorPolicy)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -49,5 +48,16 @@ namespace Dsw2026Tpi.Api.Controllers
             var rules = await _service.Update(request);
             return Ok(rules);
         }
-    }
+
+
+        [HttpGet("doctor")]
+        [Authorize(Policy = Policies.DoctorPolicy)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetByDoctor()
+        {
+            var availabilities = await _service.GetMyAvailabilitiesAsync();
+            return Ok(availabilities);
+        }
 }

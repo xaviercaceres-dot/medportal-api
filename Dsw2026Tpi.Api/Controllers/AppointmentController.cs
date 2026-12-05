@@ -47,5 +47,15 @@ public class AppointmentController : AppController
     public async Task<IActionResult> Search([FromQuery] Guid? specialtyId, [FromQuery] Guid? doctorId,
         [FromQuery] long? dni, [FromQuery] DateOnly? date, [FromQuery] int pageSize = 10, [FromQuery] int pageIndex = 1)
         => Ok(await _service.Search(specialtyId, doctorId, dni, date, pageSize, pageIndex));
+
+    [HttpGet("doctor")]
+    [Authorize(Policy = Policies.DoctorPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByDoctor(
+    [FromQuery] DateOnly? date = null,
+    [FromQuery] string? status = null,
+    [FromQuery] int pageSize = 10,
+    [FromQuery] int pageIndex = 1)
+    => Ok(await _service.GetByDoctor(date, status, pageSize, pageIndex));
 }
 

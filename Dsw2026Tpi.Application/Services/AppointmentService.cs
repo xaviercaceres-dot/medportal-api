@@ -31,14 +31,16 @@ public class AppointmentService : IAppointmentService
     private readonly IPatientService _patientService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AppointmentService> _logger;
+    private readonly ICurrentUserService _currentUser;
 
     public AppointmentService(IPersistence persistence, IPatientService patientService,
-        TimeProvider timeProvider, ILogger<AppointmentService> logger)
+        TimeProvider timeProvider, ILogger<AppointmentService> logger, ICurrentUserService currentUser)
     {
         _persistence = persistence;
         _patientService = patientService;
         _timeProvider = timeProvider;
         _logger = logger;
+        _currentUser = currentUser;
     }
 
     public async Task<AppointmentModel.Response> Create(AppointmentModel.CreateRequest request, string userId)
@@ -141,8 +143,14 @@ public class AppointmentService : IAppointmentService
         return Search(null, null, null, date, pageSize, pageIndex);
     }
 
+    public Task<Pagination<AppointmentModel.SearchItem>> GetByDoctor(DateOnly? date, string? status, int pageSize, int pageIndex)
+    {
+        var doctorId = _currentUser.DoctorId ?? throw new BusinessRuleException("No se encontró el identificador del médico en la sesión.", "DOCTOR_ID_MISSING");
+        return Search(null, doctorId, null, date, pageSize, pageIndex);
+    }
+
     public async Task<Pagination<AppointmentModel.SearchItem>> Search(Guid? specialtyId, Guid? doctorId, long? dni,
-        DateOnly? date, int pageSize, int pageIndex)
+        DateOnly? date, int pageSize, int pageIndex, string? status = null)
     {
         if (pageSize <= 0) pageSize = DefaultPageSize;
         if (pageIndex <= 0) pageIndex = 1;
@@ -171,15 +179,25 @@ public class AppointmentService : IAppointmentService
         return patient;
     }
 
-    private static Expression<Func<Appointment, bool>> BuildSearchFilter(Guid? specialtyId, Guid? doctorId, long? dni, DateOnly? date)
+    private static Expression<Func<Appointment, bool>> BuildSearchFilter(Guid? specialtyId, Guid? doctorId, long? dni, DateOnly? date, string? status = null)
     {
         var day = date?.ToDateTime(TimeOnly.MinValue);
+        AppointmentStatus? statusFilter = null;
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse<AppointmentStatus>(status, ignoreCase: true, out var parsed))
+                throw new ValidationException().WithDetail("status", $"El estado '{status}' no es válido.");
+
+            statusFilter = parsed;
+        }
 
         return a =>
             (!specialtyId.HasValue || a.AvailabilitySlot!.AvailabilityRule!.Doctor!.SpecialityId == specialtyId) &&
             (!doctorId.HasValue || a.AvailabilitySlot!.AvailabilityRule!.DoctorId == doctorId) &&
             (!dni.HasValue || a.Patient!.Dni == dni) &&
-            (!day.HasValue || a.AvailabilitySlot!.SlotDate == day.Value);
+            (!day.HasValue || a.AvailabilitySlot!.SlotDate == day.Value) &&
+            (!statusFilter.HasValue || a.Status == statusFilter.Value);
     }
 
     private static void Validate(AppointmentModel.CreateRequest? request)

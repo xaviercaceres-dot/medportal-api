@@ -20,6 +20,8 @@ public static class DependencyInjectionConfigurationExtensions
         services.AddScoped<ISignInService, SignInService>();
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IHolidayProvider, JsonHolidayProvider>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddHttpContextAccessor();
         services.AddSingleton<JwtService>();
         services.TryAddSingleton(TimeProvider.System); // reloj inyectable (RN04, generación de turnos)
         return services;
