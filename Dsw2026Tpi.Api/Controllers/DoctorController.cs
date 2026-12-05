@@ -20,6 +20,7 @@ public class DoctorController : AppController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrPatientPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)] 
     [ProducesResponseType(StatusCodes.Status401Unauthorized)] 
@@ -29,7 +30,8 @@ public class DoctorController : AppController
         return Ok(await _service.GetAll(pageSize, pageIndex, name));
     }
 
-    [HttpGet("{id:guid}/availabilities")] 
+    [HttpGet("{id:guid}/availabilities")]
+    [Authorize(Policy = Policies.AdminOrPatientPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)] 
     [ProducesResponseType(StatusCodes.Status400BadRequest)] 
     [ProducesResponseType(StatusCodes.Status401Unauthorized)] 

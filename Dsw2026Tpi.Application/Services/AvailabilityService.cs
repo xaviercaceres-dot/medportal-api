@@ -15,6 +15,9 @@ namespace Dsw2026Tpi.Application.Services;
 /// </summary>
 public class AvailabilityService : IAvailabilityService
 {
+    private static readonly string[] DaysOrder =
+        ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+
     private static readonly string[] TimeFormats = ["HH:mm", "H:mm"];
 
     private static readonly string[] RuleWithSlotsIncludes =
@@ -27,14 +30,16 @@ public class AvailabilityService : IAvailabilityService
     private readonly IHolidayProvider _holidayProvider;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AvailabilityService> _logger;
+    private readonly ICurrentUserService _currentUser;
 
     public AvailabilityService(IPersistence persistence, IHolidayProvider holidayProvider,
-        TimeProvider timeProvider, ILogger<AvailabilityService> logger)
+        TimeProvider timeProvider, ILogger<AvailabilityService> logger, ICurrentUserService currentUser )
     {
         _persistence = persistence;
         _holidayProvider = holidayProvider;
         _timeProvider = timeProvider;
         _logger = logger;
+        _currentUser = currentUser;
     }
 
     /// <summary>
@@ -43,11 +48,16 @@ public class AvailabilityService : IAvailabilityService
     /// </summary>
     public async Task<IEnumerable<AvailabilityModel.RuleDto>> Create(AvailabilityModel.Request request)
     {
-        var days = ParseAndValidate(request);
-        await EnsureActiveDoctor(request.DoctorId);
+        if(request is null)
+            throw new ValidationException("El cuerpo de la solicitud es obligatorio.", "AVAILABILITY_REQUEST_REQUIRED");
+
+        var effectiveDoctorId = request with { DoctorId = ResolveDoctorId(request) };
+
+        var days = ParseAndValidate(effectiveDoctorId);
+        await EnsureActiveDoctor(effectiveDoctorId.DoctorId);
         var now = Now();
 
-        var currentRules = await GetCurrentRules(request.DoctorId, now);
+        var currentRules = await GetCurrentRules(effectiveDoctorId.DoctorId, now);
         var newDays = days
             .Where(d => !currentRules.Any(r => r.HasSameSchedule(d.Day, d.Start, d.End)))
             .ToList();
@@ -56,9 +66,9 @@ public class AvailabilityService : IAvailabilityService
         if (overlapped != default)
             throw new ConflictException("AVAILABILITY_OVERLAP", $"Ya existe disponibilidad para {overlapped.Day} que se superpone.");
 
-        var rules = await CreateRulesForRestOfMonth(request.DoctorId, newDays, now);
+        var rules = await CreateRulesForRestOfMonth(effectiveDoctorId.DoctorId, newDays, now);
 
-        _logger.LogInformation("Disponibilidad creada para doctor {DoctorId}: {Count} regla(s)", request.DoctorId, rules.Count);
+        _logger.LogInformation("Disponibilidad creada para doctor {DoctorId}: {Count} regla(s)", effectiveDoctorId.DoctorId, rules.Count);
         return rules.Select(ToRuleDto);
     }
 
@@ -70,18 +80,23 @@ public class AvailabilityService : IAvailabilityService
     /// </summary>
     public async Task<IEnumerable<AvailabilityModel.RuleDto>> Update(AvailabilityModel.Request request)
     {
-        var days = ParseAndValidate(request);
-        await EnsureActiveDoctor(request.DoctorId);
+        if (request is null)
+            throw new ValidationException("El cuerpo de la solicitud es obligatorio.", "AVAILABILITY_REQUEST_REQUIRED");
+
+        var effectiveRequest = request with { DoctorId = ResolveDoctorId(request) };
+
+        var days = ParseAndValidate(effectiveRequest);
+        await EnsureActiveDoctor(effectiveRequest.DoctorId);
         var now = Now();
 
-        var currentRules = await GetCurrentRules(request.DoctorId, now);
+        var currentRules = await GetCurrentRules(effectiveRequest.DoctorId, now);
         var keptRules = currentRules
             .Where(r => days.Any(d => r.HasSameSchedule(d.Day, d.Start, d.End)))
             .ToList();
         var (retiredRules, releasedSlotIds) = await RetireRules(currentRules.Except(keptRules), now);
 
         var newDays = days.Where(d => !keptRules.Any(r => r.HasSameSchedule(d.Day, d.Start, d.End)));
-        var newRules = await CreateRulesForRestOfMonth(request.DoctorId, newDays, now, releasedSlotIds);
+        var newRules = await CreateRulesForRestOfMonth(effectiveRequest.DoctorId, newDays, now, releasedSlotIds);
 
         // Sin reglas nuevas todavía no hubo guardado: un único guardado confirma todas las bajas, porque las reglas
         // se cargaron con seguimiento de cambios (incluye cada regla dada de baja y sus turnos liberados o bloqueados).
@@ -89,7 +104,7 @@ public class AvailabilityService : IAvailabilityService
             await _persistence.Update(retiredRules[0]);
 
         _logger.LogInformation("Disponibilidad sobrescrita para doctor {DoctorId}: {Kept} regla(s) conservadas, {New} nuevas, {Retired} dadas de baja y {Released} turno(s) libre(s) eliminados",
-            request.DoctorId, keptRules.Count, newRules.Count, retiredRules.Count, releasedSlotIds.Count);
+            effectiveRequest.DoctorId, keptRules.Count, newRules.Count, retiredRules.Count, releasedSlotIds.Count);
 
         var schedule = keptRules.Concat(newRules).ToList();
         return days.Select(d => ToRuleDto(schedule.First(r => r.HasSameSchedule(d.Day, d.Start, d.End))));
@@ -120,6 +135,27 @@ public class AvailabilityService : IAvailabilityService
             .OrderBy(s => s.StartTime)
             .Select(s => new AvailabilityModel.SlotDto(s.Id, Format(s.StartTime), Format(s.EndTime), s.Status.ToString()))
             .ToList();
+    }
+
+    public async Task<IEnumerable<DoctorModel.AvailabilityDto>> GetMyAvailabilitiesAsync()
+    {
+        var doctorId = _currentUser.DoctorId
+            ?? throw new BusinessRuleException("No se encontró el identificador del médico en la sesión.", "DOCTOR_ID_MISSING");
+
+        var today = DateTime.Today;
+        var rules = await _persistence.GetFiltered<AvailabilityRule>(
+            r => r.DoctorId == doctorId && r.Month == today.Month && r.Year == today.Year && !r.Deleted);
+
+        if (rules is null || !rules.Any()) return [];
+
+        return rules
+            .OrderBy(r => Array.IndexOf(DaysOrder, r.DayOfWeek))
+            .Select(r => new DoctorModel.AvailabilityDto(
+                r.Id,
+                r.DayOfWeek!,
+                Format(r.StartTime),
+                Format(r.EndTime)
+            ));
     }
 
     /// <summary>
@@ -239,6 +275,15 @@ public class AvailabilityService : IAvailabilityService
         }
 
         return parsed;
+    }
+
+    private Guid ResolveDoctorId(AvailabilityModel.Request request)
+    {
+        if (!_currentUser.IsDoctor)
+            return request.DoctorId;
+
+        return _currentUser.DoctorId
+            ?? throw new BusinessRuleException("No se encontró el identificador del médico en la sesión.", "DOCTOR_ID_MISSING");
     }
 
     private static bool TryParseTime(string? value, out TimeSpan time)

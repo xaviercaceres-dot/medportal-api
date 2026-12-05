@@ -13,6 +13,7 @@ namespace Dsw2026Tpi.Application.Interfaces
         Task Cancel(Guid id, string userId);
         Task<Pagination<AppointmentModel.SearchItem>> GetByDate(DateOnly date, int pageSize, int pageIndex);
         Task<Pagination<AppointmentModel.SearchItem>> Search(Guid? specialtyId, Guid? doctorId, long? dni,
-            DateOnly? date, int pageSize, int pageIndex);
+            DateOnly? date, int pageSize, int pageIndex, string? status = null);
+        Task<Pagination<AppointmentModel.SearchItem>> GetByDoctor(DateOnly? date, string? status, int pageSize, int pageIndex);
     }
 }
