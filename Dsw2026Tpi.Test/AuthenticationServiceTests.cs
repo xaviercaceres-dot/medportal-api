@@ -27,6 +27,7 @@ public class AuthenticationServiceTests
 
         var mockSignInService = new Mock<ISignInService>();
         var mockPatientService = new Mock<IPatientService>();
+        var mockPersistence = new Mock<IPersistence>();
         var mockLogger = new Mock<ILogger<AuthenticationService>>();
 
         
@@ -39,7 +40,8 @@ public class AuthenticationServiceTests
             mockRoleManager.Object,
             null!, 
             mockLogger.Object,
-            mockPatientService.Object
+            mockPatientService.Object,
+            mockPersistence.Object
         );
 
         // Contraseña con formato válido (mínimo 8 caracteres) para que la validación no corte antes de buscar el usuario.

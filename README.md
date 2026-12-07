@@ -3,7 +3,7 @@
 
 ### Integrantes del grupo: Caceres Xavier - 53140, Barrientos Valentina - 56719, Amado Maximiliano - 56666
 
-API REST (ASP.NET Core, .NET 10) para la gestión de turnos médicos: autenticación de administradores y pacientes con JWT, médicos, especialidades, disponibilidades, reserva y cancelación de turnos y búsquedas avanzadas.
+API REST (ASP.NET Core, .NET 10) para la gestión integral de turnos médicos: autenticación JWT para administradores, pacientes y médicos; gestión de especialidades y médicos; disponibilidades propias o administrativas; reserva y cancelación de turnos; consulta de agendas; y búsquedas avanzadas.
 
 ## Estructura de la solución
 
@@ -69,7 +69,7 @@ dotnet run --project Dsw2026Tpi.Api --launch-profile http
 ```
 
 - Swagger (solo en Development): `http://localhost:5278/swagger`
-- Al iniciar, el sistema crea (si no existen) los roles `ADMINISTRADOR` y `PACIENTE` y el usuario administrador con `Admin:Email` / `Admin:Password`.
+- Al iniciar, el sistema crea (si no existen) los roles `ADMINISTRADOR`, `PACIENTE` y `MEDICO`, y el usuario administrador con `Admin:Email` / `Admin:Password`.
 - Los logs se escriben en consola y en `Logs/log-AAAAMMDD.txt`.
 - Las fechas y horas de los turnos se interpretan con la hora local del servidor.
 
@@ -81,8 +81,8 @@ dotnet test Dsw2026Tpi.Test/Dsw2026Tpi.Tests.csproj
 
 ## Uso de la API
 
-- Todos los endpoints requieren un token JWT, excepto `POST /api/auth/admin/login` y `POST /api/auth/patient/login`. El token se envía en el encabezado `Authorization: Bearer <token>`.
-- Roles: `ADMINISTRADOR` (operaciones administrativas) y `PACIENTE` (reserva, consulta y cancelación de sus propios turnos). Un paciente solo puede operar con su propio DNI y sus propias citas.
+- Todos los endpoints requieren un token JWT, excepto `POST /api/auth/admin/login`, `POST /api/auth/patient/login` y `POST /api/auth/doctor/login`. El token se envía en el encabezado `Authorization: Bearer <token>`.
+- Roles: `ADMINISTRADOR` (gestión global), `PACIENTE` (reserva, consulta y cancelación de sus propios turnos) y `MEDICO` (gestión de su propia disponibilidad y consulta de su propia agenda). Un paciente solo puede operar con su propio DNI y sus propias citas; un médico solo accede a su propio `doctorId` asociado al token.
 - Fechas en formato `YYYY-MM-DD` y horarios en formato `HH:mm`. Los identificadores son GUID.
 - Los listados paginados aceptan `pageSize` y `pageIndex` y responden `{ "pageSize", "pageIndex", "data": [...], "total" }`.
 - Las bajas (`DELETE`) son lógicas (columna `deleted`) y responden `200` con el texto `ok`.
@@ -93,6 +93,7 @@ dotnet test Dsw2026Tpi.Test/Dsw2026Tpi.Tests.csproj
 |---|---|---|---|
 | POST | `/api/auth/admin/login` | Público | Login de administrador. Body: `{ "email", "password" }`. Responde `{ "token", "role": "ADMINISTRADOR" }`. |
 | POST | `/api/auth/patient/login` | Público | Login de paciente. Body: `{ "email", "dni" }` (DNI de 7 u 8 dígitos). Si el paciente no existe, se registra automáticamente con el rol `PACIENTE`. Responde `{ "token", "role": "PACIENTE" }`. |
+| POST | `/api/auth/doctor/login` | Público | Login de médico. Body: `{ "email", "licenseNumber" }`. Valida que el usuario tenga el rol `MEDICO`, que el médico esté activo y que la matrícula corresponda al usuario. Responde `{ "token", "role": "MEDICO" }`. |
 | POST | `/api/auth/admin/register` | ADMINISTRADOR | Registra otro administrador. Body: `{ "email", "password" }`. |
 | POST | `/api/auth/logout` | Autenticado | Cierra la sesión: revoca los tokens emitidos al usuario. Responde `ok`. |
 
@@ -111,17 +112,18 @@ dotnet test Dsw2026Tpi.Test/Dsw2026Tpi.Tests.csproj
 |---|---|---|---|
 | GET | `/api/doctors?pageSize=&pageIndex=&name=` | Autenticado | Listado paginado de médicos activos con su especialidad. `name` opcional (3 a 100 caracteres). |
 | GET | `/api/doctors/{id}/availabilities` | Autenticado | Disponibilidad del mes en curso: `[{ "id", "day", "startTime", "endTime" }]`. Vacío si no se cargó. |
-| POST | `/api/doctors` | ADMINISTRADOR | Alta. Body: `{ "name", "licenseNumber", "specialtyId" }`. Responde `201` con la entidad creada. |
-| PUT | `/api/doctors/{id}` | ADMINISTRADOR | Modificación (mismo body). Responde la entidad actualizada. |
+| POST | `/api/doctors` | ADMINISTRADOR | Alta y creación automática del usuario médico. Body: `{ "name", "licenseNumber", "email", "specialtyId" }`. La matrícula debe ser única y el email válido. Responde `201` con la entidad creada. |
+| PUT | `/api/doctors/{id}` | ADMINISTRADOR | Modificación. Body: `{ "name", "licenseNumber", "specialtyId" }`. Responde la entidad actualizada. |
 | DELETE | `/api/doctors/{id}` | ADMINISTRADOR | Baja lógica. |
 
 ### Disponibilidades — `/api/availabilities`
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/api/availabilities` | ADMINISTRADOR | Define los días y horarios de atención. Genera turnos de 30 minutos para el resto del mes en los días indicados, sin feriados ni horarios pasados. Responde `201` con las disponibilidades creadas. |
-| PUT | `/api/availabilities` | ADMINISTRADOR | Mismo body que el POST. Sobrescribe los turnos futuros no reservados; los turnos reservados se conservan. Responde la disponibilidad actualizada. |
+| POST | `/api/availabilities` | ADMINISTRADOR o MÉDICO | Define los días y horarios de atención. Genera turnos de 30 minutos para el resto del mes en los días indicados, sin feriados ni horarios pasados. Un médico puede enviar solo su propio identificador o omitirlo y la API usa el `doctorId` de su token. Responde `201` con las disponibilidades creadas. |
+| PUT | `/api/availabilities` | ADMINISTRADOR o MÉDICO | Mismo body que el POST. Sobrescribe los turnos futuros no reservados; los turnos reservados se conservan. Un médico solo puede modificar su propia disponibilidad. Responde la disponibilidad actualizada. |
 | GET | `/api/availabilities?doctorId=&date=YYYY-MM-DD` | Autenticado | Turnos libres de un médico para una fecha: `[{ "id", "startTime", "endTime", "status" }]`. |
+| GET | `/api/availabilities/doctor` | MÉDICO | Devuelve las reglas de disponibilidad del mes en curso asociadas al médico autenticado. |
 
 Body de POST y PUT:
 
@@ -143,6 +145,7 @@ Días válidos: `LUNES`, `MARTES`, `MIÉRCOLES`, `JUEVES`, `VIERNES`, `SÁBADO`,
 | DELETE | `/api/appointments/{id}` | PACIENTE | Cancela una cita propia en estado `BOOKED`. El turno vuelve a estar disponible. |
 | GET | `/api/appointments?date=YYYY-MM-DD&pageSize=&pageIndex=` | ADMINISTRADOR | Turnos del día, paginados. |
 | GET | `/api/appointments/search?pageSize=&pageIndex=&specialtyId=&doctorId=&dni=&date=` | ADMINISTRADOR | Búsqueda combinada (todos los filtros son opcionales). |
+| GET | `/api/appointments/doctor?date=YYYY-MM-DD&status=&pageSize=&pageIndex=` | MÉDICO | Agenda del médico autenticado. Los parámetros `date`, `status`, `pageSize` y `pageIndex` son opcionales. |
 
 Body del POST:
 
