@@ -5,6 +5,8 @@
 
 API REST (ASP.NET Core, .NET 10) para la gestión integral de turnos médicos: autenticación JWT para administradores, pacientes y médicos; gestión de especialidades y médicos; disponibilidades propias o administrativas; reserva y cancelación de turnos; consulta de agendas; y búsquedas avanzadas.
 
+🔗 **Repositorio del Frontend (SPA React):** [Ver interfaz de usuario](https://github.com/xaviercaceres-dot/medportal-web)
+
 ## Estructura de la solución
 
 | Proyecto | Capa |
