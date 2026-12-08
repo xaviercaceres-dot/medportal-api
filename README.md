@@ -1,7 +1,7 @@
 # Trabajo Práctico Integrador
 ## Desarrollo de Software 2026
 
-### Integrantes del grupo: Caceres Xavier - 53140, Barrientos Valentina - 56719, Amado Maximiliano - 56666
+### Integrantes del grupo: Caceres Xavier, Barrientos Valentina, Amado Maximiliano
 
 API REST (ASP.NET Core, .NET 10) para la gestión integral de turnos médicos: autenticación JWT para administradores, pacientes y médicos; gestión de especialidades y médicos; disponibilidades propias o administrativas; reserva y cancelación de turnos; consulta de agendas; y búsquedas avanzadas.
 
