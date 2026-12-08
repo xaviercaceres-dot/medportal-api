@@ -52,6 +52,7 @@ public class AuthenticationController : AppController
 
     [HttpPost("doctor/login")]
     [AllowAnonymous]
+    [EnableRateLimiting("DoctorLogin")]
     [ProducesResponseType(typeof(LoginDoctorModel.Response), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

@@ -14,6 +14,7 @@ public static class RateLimitingConfigurationExtensions
         var section = configuration.GetSection("RateLimiting");
         var adminLogin = section.GetSection("AdminLogin").Get<RateLimitOptions>() ?? new RateLimitOptions(5, 60);
         var patientLogin = section.GetSection("PatientLogin").Get<RateLimitOptions>() ?? new RateLimitOptions(10, 60);
+        var doctorLogin = section.GetSection("DoctorLogin").Get<RateLimitOptions>() ?? new RateLimitOptions(10, 60);
         var booking = section.GetSection("AppointmentBooking").Get<RateLimitOptions>() ?? new RateLimitOptions(5, 60);
         var global = section.GetSection("Global").Get<RateLimitOptions>() ?? new RateLimitOptions(100, 60);
 
@@ -40,6 +41,10 @@ public static class RateLimitingConfigurationExtensions
             options.AddPolicy("PatientLogin", httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = patientLogin.PermitLimit, Window = TimeSpan.FromSeconds(patientLogin.WindowSeconds), QueueLimit = 0 }));
+
+            options.AddPolicy("DoctorLogin", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = doctorLogin.PermitLimit, Window = TimeSpan.FromSeconds(doctorLogin.WindowSeconds), QueueLimit = 0 }));
 
             options.AddPolicy("AppointmentBooking", httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",

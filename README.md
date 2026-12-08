@@ -200,5 +200,6 @@ Configurable en la sección `RateLimiting` de `appsettings.json`. Las solicitude
 |---|---|
 | Login de administrador | 5 solicitudes por minuto por IP |
 | Login de paciente | 10 solicitudes por minuto por IP |
+| Login de médico | 10 solicitudes por minuto por IP |
 | Reserva de turnos | 5 solicitudes por minuto por paciente |
 | Resto de los endpoints | 100 solicitudes por minuto por usuario o IP |
