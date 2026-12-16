@@ -23,12 +23,20 @@ public static class PersistenceConfigurationExtensions
             {
                 c.Seedwork<Speciality>(Path.Combine("Sources", "specialities.json"));
             });
+            options.UseAsyncSeeding(async (c, t, ct) =>
+{
+                c.Seedwork<Speciality>(Path.Combine("Sources", "specialities.json"));
+            });
         });
 
         services.AddDbContext<AuthenticationDbContext>(options =>
         {
             options.UseSqlServer(connectionString);
             options.UseSeeding((c, t) =>
+            {
+                c.Seedwork<IdentityRole>(Path.Combine("Sources", "roles.json"));
+            });
+            options.UseAsyncSeeding(async (c, t, ct) =>
             {
                 c.Seedwork<IdentityRole>(Path.Combine("Sources", "roles.json"));
             });
