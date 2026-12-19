@@ -51,11 +51,14 @@ public class AppointmentController : AppController
     [HttpGet("doctor")]
     [Authorize(Policy = Policies.DoctorPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetByDoctor(
     [FromQuery] DateOnly? date = null,
     [FromQuery] string? status = null,
     [FromQuery] int pageSize = 10,
     [FromQuery] int pageIndex = 1)
-    => Ok(await _service.GetByDoctor(date, status, pageSize, pageIndex));
+    => Ok(await _service.GetByDoctor(date, status, pageSize, pageIndex, CurrentUserId));
 }
 

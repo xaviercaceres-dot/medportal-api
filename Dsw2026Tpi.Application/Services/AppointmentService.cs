@@ -143,10 +143,10 @@ public class AppointmentService : IAppointmentService
         return Search(null, null, null, date, pageSize, pageIndex);
     }
 
-    public Task<Pagination<AppointmentModel.SearchItem>> GetByDoctor(DateOnly? date, string? status, int pageSize, int pageIndex)
+    public async Task<Pagination<AppointmentModel.SearchItem>> GetByDoctor(DateOnly? date, string? status, int pageSize, int pageIndex, string userId)
     {
-        var doctorId = _currentUser.DoctorId ?? throw new BusinessRuleException("No se encontró el identificador del médico en la sesión.", "DOCTOR_ID_MISSING");
-        return Search(null, doctorId, null, date, pageSize, pageIndex);
+        var doctor = await GetAuthenticatedDoctor(userId);
+        return await Search(null, doctor.Id, null, date, pageSize, pageIndex, status);
     }
 
     public async Task<Pagination<AppointmentModel.SearchItem>> Search(Guid? specialtyId, Guid? doctorId, long? dni,
@@ -156,7 +156,7 @@ public class AppointmentService : IAppointmentService
         if (pageIndex <= 0) pageIndex = 1;
 
         var result = await _persistence.Paginate<Appointment, DateTime>(pageSize, pageIndex,
-            BuildSearchFilter(specialtyId, doctorId, dni, date),
+            BuildSearchFilter(specialtyId, doctorId, dni, date, status),
             a => a.AvailabilitySlot!.SlotDate,
             AppointmentDetailIncludes);
 
@@ -164,6 +164,24 @@ public class AppointmentService : IAppointmentService
     }
 
     private DateTime Now() => _timeProvider.GetLocalNow().DateTime;
+
+    /// <summary>
+    /// Médico activo del usuario autenticado (relación 1:1 Doctor ↔ ApplicationUser).
+    /// </summary>
+    private async Task<Doctor> GetAuthenticatedDoctor(string userId)
+    {
+        var doctor = string.IsNullOrWhiteSpace(userId)
+            ? null
+            : await _persistence.First<Doctor>(d => d.UserId == userId && d.IsActive);
+
+        if (doctor is null)
+        {
+            _logger.LogWarning("Acceso denegado: el usuario {UserId} no tiene un médico activo asociado", userId);
+            throw new AuthorizationException();
+        }
+
+        return doctor;
+    }
 
     /// <summary>
     /// Paciente del usuario autenticado. Un paciente solo puede operar con su propio DNI y sus propias citas.
