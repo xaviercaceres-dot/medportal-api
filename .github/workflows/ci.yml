@@ -20,7 +20,7 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restaurar dependencias
-        run: dotnet restore Dsw2026Tpi.slnx -p:Configuration=Release
+        run: dotnet restore Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj
 
       - name: Compilar en modo Release
-        run: dotnet build Dsw2026Tpi.slnx --no-restore --configuration Release
+        run: dotnet build Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj --no-restore --configuration Release
