@@ -21,3 +21,33 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: SAST (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+
+      - name: Compilar la API para análisis
+        run: |
+          dotnet restore Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj
+          dotnet build Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj --no-restore --configuration Release
+
+      - name: Ejecutar análisis de CodeQL
+        uses: github/codeql-action/analyze@v3
