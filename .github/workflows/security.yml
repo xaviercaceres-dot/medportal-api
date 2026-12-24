@@ -68,3 +68,24 @@ jobs:
           scanners: "vuln"
           severity: "HIGH,CRITICAL"
           exit-code: "0"
+
+  container-scan:
+    name: Container Scan (Trivy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagen Docker
+        run: docker build --tag "medportal-api:${{ github.sha }}" .
+
+      - name: Escanear imagen con Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "image"
+          image-ref: "medportal-api:${{ github.sha }}"
+          scanners: "vuln"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
