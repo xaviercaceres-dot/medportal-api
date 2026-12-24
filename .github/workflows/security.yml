@@ -51,3 +51,20 @@ jobs:
 
       - name: Ejecutar análisis de CodeQL
         uses: github/codeql-action/analyze@v3
+
+  sca-trivy:
+    name: SCA (Trivy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Escanear dependencias con Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln"
+          severity: "HIGH,CRITICAL"
+          exit-code: "0"
