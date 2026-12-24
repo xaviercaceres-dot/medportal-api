@@ -14,7 +14,7 @@ COPY . .
 RUN dotnet publish "Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
-RUN apk add --no-cache icu-libs
+RUN apk upgrade --no-cache && apk add --no-cache icu-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 WORKDIR /app
 COPY --from=build /app/publish .
