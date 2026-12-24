@@ -25,8 +25,10 @@ public static class RateLimitingConfigurationExtensions
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                var safePath = context.HttpContext.Request.Path.Value?.Replace("\r", string.Empty)
+                    .Replace("\n", string.Empty);
                 logger.LogWarning("Rate limit excedido: {Path} desde {Ip}",
-                    context.HttpContext.Request.Path, context.HttpContext.Connection.RemoteIpAddress);
+                    safePath, context.HttpContext.Connection.RemoteIpAddress);
 
                 context.HttpContext.Response.ContentType = "application/json";
                 var error = new ErrorResponse("RATE_LIMIT_EXCEEDED", "Se excedió el límite de solicitudes permitidas.");
