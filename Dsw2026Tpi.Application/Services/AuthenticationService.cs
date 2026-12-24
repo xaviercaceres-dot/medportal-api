@@ -53,7 +53,7 @@ public class AuthenticationService : IAuthenticationService
 
         if (!isPaswordValid)
         {
-            _logger.LogWarning("Intento de login con contraseña incorrecta para: {Email}", request.Email);
+            _logger.LogWarning("Intento de login con contraseña incorrecta para: {Email}", SanitizeForLog(request.Email));
             throw new AuthenticationException();
         }
 
@@ -61,7 +61,7 @@ public class AuthenticationService : IAuthenticationService
 
         if (!roles.Contains(Roles.Administrator))
         {
-            _logger.LogWarning("Intento de acceso denegado. Usuario sin rol Admin intentó loguearse en portal administrativo: {Email}", request.Email);
+            _logger.LogWarning("Intento de acceso denegado. Usuario sin rol Admin intentó loguearse en portal administrativo: {Email}", SanitizeForLog(request.Email));
             throw new AuthenticationException();
         }
 
@@ -121,14 +121,14 @@ public class AuthenticationService : IAuthenticationService
                 var rolesUser = await _userManager.GetRolesAsync(user);
                 if (!rolesUser.Contains(Roles.Patient))
                 {
-                    _logger.LogWarning("Intento de login de paciente con email existente pero sin rol PACIENTE: {Email}", request.Email);
+                    _logger.LogWarning("Intento de login de paciente con email existente pero sin rol PACIENTE: {Email}", SanitizeForLog(request.Email));
                     throw new ConflictException(nameof(ErrorCodes.REGISTER_USER_INVALID), ErrorCodes.REGISTER_USER_INVALID);
                 }
 
                 // El email ya pertenece a un paciente registrado con otro DNI: las credenciales no coinciden.
                 if (await _patientService.GetByUserIdAsync(user.Id) is not null)
                 {
-                    _logger.LogWarning("Login de paciente rechazado: el DNI no corresponde al email {Email}", request.Email);
+                    _logger.LogWarning("Login de paciente rechazado: el DNI no corresponde al email {Email}", SanitizeForLog(request.Email));
                     throw new AuthenticationException();
                 }
             }
@@ -145,7 +145,7 @@ public class AuthenticationService : IAuthenticationService
             user = await _userManager.FindByIdAsync(paciente.UserId) ?? throw new AuthenticationException();
             if (user == null || !user.Email!.Equals(request.Email, StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogWarning("Login de paciente rechazado: el email {Email} no corresponde al DNI informado", request.Email);
+                _logger.LogWarning("Login de paciente rechazado: el email {Email} no corresponde al DNI informado", SanitizeForLog(request.Email));
                 throw new AuthenticationException()
                     .WithDetail("Credentials", "Las credenciales proporcionadas no son válidas.");
             }
@@ -153,7 +153,7 @@ public class AuthenticationService : IAuthenticationService
             var roles = (await _userManager.GetRolesAsync(user));
             if (!roles.Contains(Roles.Patient))
             {
-                _logger.LogWarning("Intento de login de paciente con email existente pero sin rol PACIENTE: {Email}", request.Email);
+                _logger.LogWarning("Intento de login de paciente con email existente pero sin rol PACIENTE: {Email}", SanitizeForLog(request.Email));
                 throw new ConflictException(nameof(ErrorCodes.REGISTER_USER_INVALID), ErrorCodes.REGISTER_USER_INVALID);
             }
         }
@@ -183,7 +183,7 @@ public class AuthenticationService : IAuthenticationService
 
         if (!roles.Contains(Roles.Doctor))
         {
-            _logger.LogWarning("Intento de acceso denegado. Usuario sin rol Doctor intentó loguearse en portal médico: {Email}", request.Email);
+            _logger.LogWarning("Intento de acceso denegado. Usuario sin rol Doctor intentó loguearse en portal médico: {Email}", SanitizeForLog(request.Email));
             throw new AuthenticationException();
         }
 
@@ -191,14 +191,14 @@ public class AuthenticationService : IAuthenticationService
 
         if (doctor is null || !doctor.Any())
         {
-            _logger.LogWarning("Login de doctor rechazado: no existe un médico activo asociado al email {Email}", request.Email);
+            _logger.LogWarning("Login de doctor rechazado: no existe un médico activo asociado al email {Email}", SanitizeForLog(request.Email));
             throw new AuthenticationException();
         }
 
         var activeDoctor = doctor.First();
         if (!activeDoctor.LicenseNumber.Equals(request.LicenseNumber, StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogWarning("Login de doctor rechazado: la matrícula {LicenseNumber} no corresponde al email {Email}", request.LicenseNumber, request.Email);
+            _logger.LogWarning("Login de doctor rechazado: la matrícula {LicenseNumber} no corresponde al email {Email}", SanitizeForLog(request.LicenseNumber), SanitizeForLog(request.Email));
             throw new AuthenticationException()
                 .WithDetail("Credentials", "Las credenciales proporcionadas no son válidas.");
         }
@@ -243,11 +243,11 @@ public class AuthenticationService : IAuthenticationService
         var roleResult = await _userManager.AddToRoleAsync(user, Roles.Administrator);
         if (!roleResult.Succeeded)
         {
-            _logger.LogError("Error crítico al asignar el rol {Role} al usuario {Email}. Errores: {Errors}", Roles.Administrator, request.Email, roleResult.Errors);
+            _logger.LogError("Error crítico al asignar el rol {Role} al usuario {Email}. Errores: {Errors}", Roles.Administrator, SanitizeForLog(request.Email), roleResult.Errors);
             throw new ConflictException(nameof(ErrorCodes.REGISTER_USER_CONFLICT), "Ocurrió un problema al configurar los permisos del administrador.");
         }
 
-        _logger.LogInformation("Usuario registrado: {Email}", request.Email);
+        _logger.LogInformation("Usuario registrado: {Email}", SanitizeForLog(request.Email));
 
         return new RegisterModel.Response(request.Email);
     }
@@ -326,5 +326,14 @@ public class AuthenticationService : IAuthenticationService
             }
         }
         return "Paciente";
+    }
+
+    private static string SanitizeForLog(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return string.Empty;
+
+        return value.Replace("\r", string.Empty)
+                    .Replace("\n", string.Empty);
     }
 }
