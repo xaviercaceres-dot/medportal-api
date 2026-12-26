@@ -29,7 +29,7 @@ namespace Dsw2026Tpi.CrossCutting.Resources {
         private static global::System.Globalization.CultureInfo resourceCulture;
         
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        internal ErrorCodes() {
+        public ErrorCodes() {
         }
         
         /// <summary>
@@ -79,11 +79,83 @@ namespace Dsw2026Tpi.CrossCutting.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to El recurso fue modificado por otra operación. Intente nuevamente.
+        /// </summary>
+        public static string CONCURRENCY_CONFLICT {
+            get {
+                return ResourceManager.GetString("CONCURRENCY_CONFLICT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El correo electrónico del médico es obligatorio y debe tener un formato válido.
+        /// </summary>
+        public static string DOCTOR_EMAIL_INVALID {
+            get {
+                return ResourceManager.GetString("DOCTOR_EMAIL_INVALID", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El número de licencia del médico no puede exceder los 50 caracteres.
+        /// </summary>
+        public static string DOCTOR_LICENSE_NUMBER_LENGTH_INVALID {
+            get {
+                return ResourceManager.GetString("DOCTOR_LICENSE_NUMBER_LENGTH_INVALID", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Se requiere el número de licencia del médico.
+        /// </summary>
+        public static string DOCTOR_LICENSE_NUMBER_REQUIRED {
+            get {
+                return ResourceManager.GetString("DOCTOR_LICENSE_NUMBER_REQUIRED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El nombre del médico debe tener entre 3 y 100 caracteres.
+        /// </summary>
+        public static string DOCTOR_NAME_LENGTH_INVALID {
+            get {
+                return ResourceManager.GetString("DOCTOR_NAME_LENGTH_INVALID", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Se requiere el nombre del médico.
+        /// </summary>
+        public static string DOCTOR_NAME_REQUIRED {
+            get {
+                return ResourceManager.GetString("DOCTOR_NAME_REQUIRED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El medico debe tener una especialidad asignada.
+        /// </summary>
+        public static string DOCTOR_SPECIALITY_ID_REQUIRED {
+            get {
+                return ResourceManager.GetString("DOCTOR_SPECIALITY_ID_REQUIRED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to La entidad {0} no se encontró.
         /// </summary>
         public static string ENTITY_NOTFOUND {
             get {
                 return ResourceManager.GetString("ENTITY_NOTFOUND", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El método HTTP no está permitido para el recurso solicitado.
+        /// </summary>
+        public static string METHOD_NOT_ALLOWED {
+            get {
+                return ResourceManager.GetString("METHOD_NOT_ALLOWED", resourceCulture);
             }
         }
         
@@ -106,11 +178,38 @@ namespace Dsw2026Tpi.CrossCutting.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to El recurso solicitado no existe.
+        /// </summary>
+        public static string RESOURCE_NOT_FOUND {
+            get {
+                return ResourceManager.GetString("RESOURCE_NOT_FOUND", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to La especialidad especificada no existe.
+        /// </summary>
+        public static string SPECIALITY_NOT_FOUND {
+            get {
+                return ResourceManager.GetString("SPECIALITY_NOT_FOUND", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Se produjo un error no controlado.
         /// </summary>
         public static string UNHANDLED_ERROR {
             get {
                 return ResourceManager.GetString("UNHANDLED_ERROR", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to El tipo de contenido de la solicitud no es soportado.
+        /// </summary>
+        public static string UNSUPPORTED_MEDIA_TYPE {
+            get {
+                return ResourceManager.GetString("UNSUPPORTED_MEDIA_TYPE", resourceCulture);
             }
         }
         

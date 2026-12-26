@@ -123,8 +123,32 @@
   <data name="AUTHORIZATION_FAILED" xml:space="preserve">
     <value>Se requieren permisos para la operación solicitada</value>
   </data>
+  <data name="CONCURRENCY_CONFLICT" xml:space="preserve">
+    <value>El recurso fue modificado por otra operación. Intente nuevamente</value>
+  </data>
+  <data name="DOCTOR_EMAIL_INVALID" xml:space="preserve">
+    <value>El correo electrónico del médico es obligatorio y debe tener un formato válido</value>
+  </data>
+  <data name="DOCTOR_LICENSE_NUMBER_LENGTH_INVALID" xml:space="preserve">
+    <value>El número de licencia del médico no puede exceder los 50 caracteres</value>
+  </data>
+  <data name="DOCTOR_LICENSE_NUMBER_REQUIRED" xml:space="preserve">
+    <value>Se requiere el número de licencia del médico</value>
+  </data>
+  <data name="DOCTOR_NAME_LENGTH_INVALID" xml:space="preserve">
+    <value>El nombre del médico debe tener entre 3 y 100 caracteres</value>
+  </data>
+  <data name="DOCTOR_NAME_REQUIRED" xml:space="preserve">
+    <value>Se requiere el nombre del médico</value>
+  </data>
+  <data name="DOCTOR_SPECIALITY_ID_REQUIRED" xml:space="preserve">
+    <value>El medico debe tener una especialidad asignada</value>
+  </data>
   <data name="ENTITY_NOTFOUND" xml:space="preserve">
     <value>La entidad {0} no se encontró</value>
+  </data>
+  <data name="METHOD_NOT_ALLOWED" xml:space="preserve">
+    <value>El método HTTP no está permitido para el recurso solicitado</value>
   </data>
   <data name="REGISTER_USER_CONFLICT" xml:space="preserve">
     <value>Se produjo un error al registrar el usuario</value>
@@ -132,8 +156,17 @@
   <data name="REGISTER_USER_INVALID" xml:space="preserve">
     <value>Datos de registración de usuario no válidos</value>
   </data>
+  <data name="RESOURCE_NOT_FOUND" xml:space="preserve">
+    <value>El recurso solicitado no existe</value>
+  </data>
+  <data name="SPECIALITY_NOT_FOUND" xml:space="preserve">
+    <value>La especialidad especificada no existe</value>
+  </data>
   <data name="UNHANDLED_ERROR" xml:space="preserve">
     <value>Se produjo un error no controlado</value>
+  </data>
+  <data name="UNSUPPORTED_MEDIA_TYPE" xml:space="preserve">
+    <value>El tipo de contenido de la solicitud no es soportado</value>
   </data>
   <data name="VALIDATION_ERROR" xml:space="preserve">
     <value>Uno o más errores de validación ocurrieron</value>

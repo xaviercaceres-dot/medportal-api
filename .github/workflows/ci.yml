@@ -1,0 +1,26 @@
+name: CI Backend
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restaurar dependencias
+        run: dotnet restore Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj
+
+      - name: Compilar en modo Release
+        run: dotnet build Dsw2026Tpi.Api/Dsw2026Tpi.Api.csproj --no-restore --configuration Release
